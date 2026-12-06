@@ -7,7 +7,7 @@ export default function Home() {
     members: 88833,
     online: 2451,
     title: '𝗡𝗶𝗻𝗳𝗲𝘁𝗶𝗻𝗵𝗮𝘀 𝗖𝗟𝗨𝗕 🍑🤩',
-    photo: 'https://i.imgur.com/ZFzXi1G.png',
+    photo: 'https://i.imgur.com/3dwXh73.png', // <-- IMAGEM CORRIGIDA AQUI
     telegramLink: 'https://t.me/+kexjiBmcfUBmZmU5'
   });
 
@@ -15,7 +15,13 @@ export default function Home() {
     fetch('/api/data?type=config')
       .then(res => res.json())
       .then(data => {
-        if (data.success && data.data) setConfig(data.data);
+        if (data.success && data.data) {
+          // Força a sua imagem mesmo se o JSON tentar puxar a antiga
+          setConfig({
+            ...data.data,
+            photo: 'https://i.imgur.com/3dwXh73.png' 
+          });
+        }
       })
       .catch(() => console.log("Usando dados padrão"));
   }, []);
@@ -49,7 +55,6 @@ export default function Home() {
             <span> {config.online.toLocaleString('pt-BR').replace(/,/g, ' ')}</span> online
           </div>
           <div className="tgme_page_action">
-            {/* BOTÃO REDIRECIONA PARA O CHECKOUT HTML */}
             <a href="/checkout.html" className="btn btn-primary">JOIN CHANNEL</a>
             <Link href="/preview" className="btn-preview">Preview channel</Link>
           </div>
