@@ -47,7 +47,7 @@ export default function Preview() {
                   <p style={{ fontSize: '13px', color: '#666', marginBottom: '15px' }}>Entre no canal para ver todas as {posts.length} mensagens.</p>
                   {/* REDIRECIONA PARA O CHECKOUT */}
                   <Link href="/checkout" style={{ display: 'block', background: '#2481cc', color: 'white', padding: '10px', borderRadius: '8px', fontWeight: 'bold', textDecoration: 'none' }}>
-                    Entrar no Grupo
+                    JOIN CHANNEL
                   </Link>
                </div>
             </div>
