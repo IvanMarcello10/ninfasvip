@@ -7,7 +7,15 @@ export default function Preview() {
   const [posts, setPosts] = useState([]);
 
   useEffect(() => {
-    fetch('/api/data?type=config').then(r => r.json()).then(d => { if(d.success) setConfig(d.data); });
+    fetch('/api/data?type=config').then(r => r.json()).then(d => { 
+      if(d.success) {
+        // Força a sua imagem do Imgur mesmo se o servidor mandar a antiga
+        setConfig({
+          ...d.data,
+          photo: 'https://i.imgur.com/3dwXh73.png' 
+        }); 
+      } 
+    });
     fetch('/api/data?type=posts').then(r => r.json()).then(d => { if(d.success) setPosts(d.data); });
   }, []);
 
