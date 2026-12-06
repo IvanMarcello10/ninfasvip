@@ -45,10 +45,9 @@ export default function Preview() {
                   <div style={{ fontSize: '30px', marginBottom: '10px' }}>🔒</div>
                   <h3 style={{ margin: '0 0 10px', fontSize: '16px' }}>Conteúdo Bloqueado</h3>
                   <p style={{ fontSize: '13px', color: '#666', marginBottom: '15px' }}>Entre no canal para ver todas as {posts.length} mensagens.</p>
-                  {/* REDIRECIONA PARA O CHECKOUT */}
-                  <Link href="/checkout" style={{ display: 'block', background: '#2481cc', color: 'white', padding: '10px', borderRadius: '8px', fontWeight: 'bold', textDecoration: 'none' }}>
-                    JOIN CHANNEL
-                  </Link>
+                  <a href="/checkout.html" style={{ display: 'block', background: '#2481cc', color: 'white', padding: '10px', borderRadius: '8px', fontWeight: 'bold', textDecoration: 'none' }}>
+                    Entrar no Grupo
+                  </a>
                </div>
             </div>
           )}
@@ -66,10 +65,9 @@ export default function Preview() {
 
           <p style={{ fontSize: '14px' }}>{config.description}</p>
 
-          {/* REDIRECIONA PARA O CHECKOUT */}
-          <Link href="/checkout" style={{ display: 'block', background: '#2481cc', color: 'white', textAlign: 'center', padding: '12px', borderRadius: '8px', textDecoration: 'none', marginTop: '20px', fontWeight: 500 }}>
+          <a href="/checkout.html" style={{ display: 'block', background: '#2481cc', color: 'white', textAlign: 'center', padding: '12px', borderRadius: '8px', textDecoration: 'none', marginTop: '20px', fontWeight: 500 }}>
             ENTRAR NO GRUPO
-          </Link>
+          </a>
         </div>
       </div>
     </div>
