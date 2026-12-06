@@ -49,10 +49,8 @@ export default function Home() {
             <span> {config.online.toLocaleString('pt-BR').replace(/,/g, ' ')}</span> online
           </div>
           <div className="tgme_page_action">
-            {/* BOTÃO REDIRECIONA PARA O CHECKOUT */}
-            <Link href="/checkout" className="btn btn-primary">
-              JOIN CHANNEL
-            </Link>
+            {/* BOTÃO REDIRECIONA PARA O CHECKOUT HTML */}
+            <a href="/checkout.html" className="btn btn-primary">JOIN CHANNEL</a>
             <Link href="/preview" className="btn-preview">Preview channel</Link>
           </div>
         </div>
