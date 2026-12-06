@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 export default function Home() {
-  // 1. Começa com os dados padrão (para nunca ficar em branco)
   const [config, setConfig] = useState({
     members: 88833,
     online: 2451,
@@ -12,29 +11,18 @@ export default function Home() {
     telegramLink: 'https://t.me/+kexjiBmcfUBmZmU5'
   });
 
-  // 2. Busca os dados reais no GitHub (se der erro, mantém os padrões)
   useEffect(() => {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3000); // 3 segundos de limite
-
-    fetch('/api/data?type=config', { signal: controller.signal })
+    fetch('/api/data?type=config')
       .then(res => res.json())
       .then(data => {
-        clearTimeout(timeoutId);
-        if (data.success && data.data) {
-          setConfig(data.data); // Atualiza com os dados do GitHub
-        }
+        if (data.success && data.data) setConfig(data.data);
       })
-      .catch(() => {
-        clearTimeout(timeoutId);
-        console.log("Usando dados padrão (API indisponível).");
-      });
+      .catch(() => console.log("Usando dados padrão"));
   }, []);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
       
-      {/* HEADER */}
       <div className="tgme_head_wrap">
         <div className="tgme_head">
           <a href="https://telegram.org/" className="tgme_head_brand" target="_blank">
@@ -50,7 +38,6 @@ export default function Home() {
         </div>
       </div>
 
-      {/* CARD PRINCIPAL */}
       <div className="tgme_body_wrap">
         <div className="tgme_page">
           <div className="tgme_page_photo">
@@ -62,7 +49,10 @@ export default function Home() {
             <span> {config.online.toLocaleString('pt-BR').replace(/,/g, ' ')}</span> online
           </div>
           <div className="tgme_page_action">
-            <a className="btn btn-primary" href={config.telegramLink} target="_blank">JOIN CHANNEL</a>
+            {/* BOTÃO REDIRECIONA PARA O CHECKOUT */}
+            <Link href="/checkout" className="btn btn-primary">
+              JOIN CHANNEL
+            </Link>
             <Link href="/preview" className="btn-preview">Preview channel</Link>
           </div>
         </div>
