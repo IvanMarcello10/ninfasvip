@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acesso VIP - Ninfetinhas Club</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Roboto', -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            background-image: url('https://i.imgur.com/TLTK94B.png');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 40px 30px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        h1 { font-size: 24px; margin-bottom: 10px; color: #333; }
+        p { color: #666; font-size: 14px; margin-bottom: 20px; line-height: 1.4; }
+        .price-box {
+            background: #f4f4f5;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+        .old-price { text-decoration: line-through; color: #999; font-size: 16px; }
+        .new-price { color: #2aabee; font-size: 48px; margin: 5px 0; }
+        .discount { font-size: 12px; color: #16a34a; font-weight: bold; }
+        .btn-pay {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background: #2aabee;
+            color: white;
+            border-radius: 8px;
+            border: none;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+            margin-bottom: 15px;
+            transition: background 0.2s;
+        }
+        .btn-pay:hover { background: #1a8ad5; }
+        .btn-back {
+            background: none;
+            border: none;
+            color: #999;
+            cursor: pointer;
+            text-decoration: underline;
+            font-size: 14px;
+        }
+        .btn-back:hover { color: #333; }
+        .security { font-size: 11px; color: #999; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🎁 Oferta Especial</h1>
+        <p>Libere o acesso total ao grupo VIP com desconto exclusivo!</p>
+
+        <div class="price-box">
+            <span class="old-price">De R$ 12,99</span>
+            <div class="new-price">R$ 6,50</div>
+            <div class="discount">Pagamento único • Acesso imediato</div>
+        </div>
+
+        <!-- ⚠️ AQUI VOCÊ COLOCA O SEU LINK DE PAGAMENTO REAL ⚠️ -->
+        <a href="https://seu-link-de-pagamento.com" target="_blank" class="btn-pay">
+            PAGAR E ENTRAR
+        </a>
+
+        <a href="/" class="btn-back">Voltar</a>
+
+        <p class="security">Pagamento 100% seguro • Satisfação garantida</p>
+    </div>
+</body>
+</html>
