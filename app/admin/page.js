@@ -1,69 +1,289 @@
 'use client';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
 
-export default function Home() {
+export default function Admin() {
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [user, setUser] = useState('');
+  const [pass, setPass] = useState('');
+  
   const [config, setConfig] = useState({
-    members: 88833,
-    online: 2451,
-    title: '𝗡𝗶𝗻𝗳𝗲𝘁𝗶𝗻𝗵𝗮𝘀 𝗖𝗟𝗨𝗕 🍑🤩',
-    photo: 'https://i.imgur.com/3dwXh73.png', // <-- IMAGEM CORRIGIDA AQUI
-    telegramLink: 'https://t.me/+kexjiBmcfUBmZmU5',
-    ctaText: 'JOIN CHANNEL', // Padrão
-    showOnline: true         // Padrão
+    title: '',
+    members: 0,
+    online: 0,
+    photo: '',
+    telegramLink: '',
+    username: '',
+    photosCount: '',
+    description: '',
+    price: '6.50',
+    oldPrice: '12.99',
+    checkoutImage: '',
+    previewLimit: 3,
+    ctaText: 'ENTRAR NO GRUPO',
+    showOnline: true,
   });
+  
+  const [posts, setPosts] = useState([]);
+  const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const [newPostText, setNewPostText] = useState('');
+  const [newPostImage, setNewPostImage] = useState('');
+  
+  const [editingPostId, setEditingPostId] = useState(null);
+  const [editText, setEditText] = useState('');
+  const [editTime, setEditTime] = useState('');
+  const [editViews, setEditViews] = useState('');
 
   useEffect(() => {
-    fetch('/api/data?type=config')
-      .then(res => res.json())
-      .then(data => {
-        if (data.success && data.data) {
-          setConfig({
-            ...data.data,
-            photo: 'https://i.imgur.com/3dwXh73.png' // Força a sua imagem
-          });
-        }
-      })
-      .catch(() => console.log("Usando dados padrão"));
-  }, []);
+    if (loggedIn) {
+      carregarDados();
+    }
+  }, [loggedIn]);
+
+  const carregarDados = async () => {
+    setLoading(true);
+    try {
+      const resConf = await fetch('/api/data?type=config');
+      const dataConf = await resConf.json();
+      if (dataConf.success && dataConf.data) {
+        setConfig(prev => ({ ...prev, ...dataConf.data }));
+      }
+
+      const resPosts = await fetch('/api/data?type=posts');
+      const dataPosts = await resPosts.json();
+      if (dataPosts.success && dataPosts.data) {
+        setPosts(dataPosts.data);
+      }
+    } catch (e) {
+      console.error("Erro ao carregar", e);
+    }
+    setLoading(false);
+  };
+
+  const handleLogin = (e) => {
+    e.preventDefault();
+    if (user === 'admin' && pass === 'admin123') {
+      setLoggedIn(true);
+    } else {
+      alert('Usuário ou senha incorretos!');
+    }
+  };
+
+  const salvarConfig = async (updates) => {
+    const newConf = { ...config, ...updates };
+    setConfig(newConf);
+    setMessage('Salvando...');
+    
+    try {
+      await fetch('/api/data?type=config', {
+        method: 'POST',
+        body: JSON.stringify(newConf)
+      });
+      setMessage('Configurações salvas!');
+      setTimeout(() => setMessage(''), 2000);
+    } catch (e) {
+      setMessage('Erro ao salvar.');
+    }
+  };
+
+  const handleCreatePost = async (e) => {
+    e.preventDefault();
+    const newPost = {
+      id: Date.now(),
+      text: newPostText.replace(/\n/g, '<br/>'),
+      image: newPostImage,
+      time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+      views: Math.floor(Math.random() * 5000) + 1000,
+      timestamp: Date.now()
+    };
+    const updatedPosts = [newPost, ...posts];
+    setPosts(updatedPosts);
+    setNewPostText('');
+    setNewPostImage('');
+    
+    await fetch('/api/data?type=posts', {
+      method: 'POST',
+      body: JSON.stringify(updatedPosts)
+    });
+    alert('Postado com sucesso!');
+  };
+
+  const handleDeletePost = async (id) => {
+    if (!confirm('Apagar este post?')) return;
+    const updatedPosts = posts.filter(p => p.id !== id);
+    setPosts(updatedPosts);
+    await fetch('/api/data?type=posts', {
+      method: 'POST',
+      body: JSON.stringify(updatedPosts)
+    });
+  };
+
+  const startEditing = (post) => {
+    setEditingPostId(post.id);
+    setEditText(post.text);
+    setEditTime(post.time);
+    setEditViews(post.views !== undefined ? post.views.toString() : '');
+  };
+
+  const saveEdit = async () => {
+    const updatedPosts = posts.map(p => {
+      if (p.id === editingPostId) {
+        return { 
+          ...p, 
+          text: editText, 
+          time: editTime, 
+          views: editViews === '' ? null : parseInt(editViews) 
+        };
+      }
+      return p;
+    });
+    setPosts(updatedPosts);
+    setEditingPostId(null);
+    await fetch('/api/data?type=posts', {
+      method: 'POST',
+      body: JSON.stringify(updatedPosts)
+    });
+    alert('Post atualizado!');
+  };
+
+  if (!loggedIn) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f0f2f5' }}>
+        <form onSubmit={handleLogin} style={{ background: 'white', padding: '40px', borderRadius: '16px', display: 'flex', flexDirection: 'column', width: '350px', gap: '20px', boxShadow: '0 10px 25px rgba(0,0,0,0.1)' }}>
+          <h2 style={{ textAlign: 'center', margin: 0, color: '#1a1a1a' }}>Painel Admin 🔐</h2>
+          <p style={{ textAlign: 'center', color: '#666', fontSize: '14px', margin: 0 }}>Faça login para gerenciar o site.</p>
+          <input placeholder="Usuário (admin)" onChange={e => setUser(e.target.value)} style={{ padding: '12px', border: '1px solid #ddd', borderRadius: '8px', outline: 'none' }} />
+          <input type="password" placeholder="Senha (admin123)" onChange={e => setPass(e.target.value)} style={{ padding: '12px', border: '1px solid #ddd', borderRadius: '8px', outline: 'none' }} />
+          <button type="submit" style={{ padding: '14px', background: '#2aabee', color: 'white', border: 'none', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer', fontSize: '16px' }}>Entrar</button>
+        </form>
+      </div>
+    );
+  }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+    <div style={{ padding: '40px 20px', maxWidth: '1100px', margin: '0 auto', background: '#f8f9fa', minHeight: '100vh', color: '#333', fontFamily: 'sans-serif' }}>
       
-      <div className="tgme_head_wrap">
-        <div className="tgme_head">
-          <a href="https://telegram.org/" className="tgme_head_brand" target="_blank">
-            <svg className="tgme_logo" viewBox="0 0 133 34" width="133" height="34" xmlns="http://www.w3.org/2000/svg">
-              <g fill="none" fillRule="evenodd">
-                <circle cx="17" cy="17" fill="#2aabee" r="17"></circle>
-                <path d="m7.06510669 16.9258959c5.22739451-2.1065178 8.71314291-3.4952633 10.45724521-4.1662364 4.9797665-1.9157646 6.0145193-2.2485535 6.6889567-2.2595423.1483363-.0024169.480005.0315855.6948461.192827.1814076.1361492.23132.3200675.2552048.4491519.0238847.1290844.0536269.4231419.0299841.65291-.2698553 2.6225356-1.4375148 8.986738-2.0315537 11.9240228-.2513602 1.2428753-.7499132 1.5088847-1.2290685 1.5496672-1.0413153.0886298-1.8284257-.4857912-2.8369905-1.0972863-1.5782048-.9568691-2.5327083-1.3984317-4.0646293-2.3321592-1.7703998-1.0790837-.212559-1.583655.7963867-2.5529189.2640459-.2536609 4.7753906-4.3097041 4.755976-4.431706-.0070494-.0442984-.1409018-.481649-.2457499-.5678447-.104848-.0861957-.2595946-.0567202-.3712641-.033278-.1582881.0332286-2.6794907 1.5745492-7.5636077 4.6239616-.715635.4545193-1.3638349.6759763-1.9445998.6643712-.64024672-.0127938-1.87182452-.334829-2.78737602-.6100966-1.12296117-.3376271-1.53748501-.4966332-1.45976769-1.0700283.04048-.2986597.32581586-.610598.8560076-.935815z" fill="#fff"></path>
-                <text x="44" y="24" fontFamily="Roboto, sans-serif" fontSize="20" fill="#000" fontWeight="500">Telegram</text>
-              </g>
-            </svg>
-          </a>
-          <a className="tgme_head_right_btn" href="https://telegram.org/dl" target="_blank">DOWNLOAD</a>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '40px', background: 'white', padding: '20px 30px', borderRadius: '16px', boxShadow: '0 2px 10px rgba(0,0,0,0.05)' }}>
+        <div>
+          <h1 style={{ margin: 0, fontSize: '24px' }}>Dashboard Admin</h1>
+          {message && <span style={{ color: 'green', fontSize: '14px', fontWeight: 'bold' }}>{message}</span>}
+        </div>
+        <div style={{ display: 'flex', gap: '10px' }}>
+          <Link href="/" target="_blank" style={{ background: '#e9ecef', padding: '10px 20px', borderRadius: '8px', color: '#333', textDecoration: 'none', fontWeight: 'bold' }}>Ver Site ↗</Link>
+          <button onClick={() => setLoggedIn(false)} style={{ background: '#ef4444', color: 'white', border: 'none', padding: '10px 20px', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' }}>Sair</button>
         </div>
       </div>
 
-      <div className="tgme_body_wrap">
-        <div className="tgme_page">
-          <div className="tgme_page_photo">
-            <img className="tgme_page_photo_image" src={config.photo} alt="Group Photo" />
+      <div style={{ background: 'white', padding: '30px', borderRadius: '16px', boxShadow: '0 2px 10px rgba(0,0,0,0.05)', marginBottom: '30px' }}>
+        <h3 style={{ margin: '0 0 20px 0', borderBottom: '2px solid #f0f0f0', paddingBottom: '10px' }}>⚙️ Configurações do Canal e do Site</h3>
+        
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '20px' }}>
+          <div>
+            <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#555' }}>Título do Canal</label>
+            <input type="text" value={config.title || ''} onChange={e => salvarConfig({title: e.target.value})} style={{ width: '100%', padding: '12px', marginTop: '5px', border: '1px solid #ddd', borderRadius: '8px' }} />
           </div>
-          <div className="tgme_page_title">{config.title}</div>
-          <div className="tgme_page_extra">
-            <span>{config.members.toLocaleString('pt-BR').replace(/,/g, ' ')}</span> members
-            {config.showOnline !== false && (
-              <>, <span> {config.online.toLocaleString('pt-BR').replace(/,/g, ' ')}</span> online</>
-            )}
+          <div>
+            <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#555' }}>Username</label>
+            <input type="text" value={config.username || ''} onChange={e => salvarConfig({username: e.target.value})} style={{ width: '100%', padding: '12px', marginTop: '5px', border: '1px solid #ddd', borderRadius: '8px' }} placeholder="@aliceervs_" />
           </div>
-          <div className="tgme_page_action">
-            <a href="/checkout.html" className="btn btn-primary">
-              {config.ctaText || 'JOIN CHANNEL'}
-            </a>
-            <Link href="/preview" className="btn-preview">Preview channel</Link>
+          <div>
+            <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#555' }}>URL da Foto de Perfil</label>
+            <input type="text" value={config.photo || ''} onChange={e => salvarConfig({photo: e.target.value})} style={{ width: '100%', padding: '12px', marginTop: '5px', border: '1px solid #ddd', borderRadius: '8px' }} placeholder="https://i.imgur.com/..." />
+          </div>
+
+          <div>
+            <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#555' }}>Membros</label>
+            <input type="number" value={config.members || 0} onChange={e => salvarConfig({members: Number(e.target.value)})} style={{ width: '100%', padding: '12px', marginTop: '5px', border: '1px solid #ddd', borderRadius: '8px' }} />
+          </div>
+          <div>
+            <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#555' }}>Online</label>
+            <input type="number" value={config.online || 0} onChange={e => salvarConfig({online: Number(e.target.value)})} style={{ width: '100%', padding: '12px', marginTop: '5px', border: '1px solid #ddd', borderRadius: '8px' }} />
+          </div>
+          <div>
+            <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#555' }}>Contagem de Fotos</label>
+            <input type="text" value={config.photosCount || ''} onChange={e => salvarConfig({photosCount: e.target.value})} style={{ width: '100%', padding: '12px', marginTop: '5px', border: '1px solid #ddd', borderRadius: '8px' }} placeholder="Ex: 3, 236K" />
+          </div>
+
+          <div>
+            <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#555' }}>Preço Atual (Checkout)</label>
+            <input type="text" value={config.price || ''} onChange={e => salvarConfig({price: e.target.value})} style={{ width: '100%', padding: '12px', marginTop: '5px', border: '1px solid #ddd', borderRadius: '8px' }} placeholder="6.50" />
+          </div>
+          <div>
+            <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#555' }}>Preço Antigo (Riscado)</label>
+            <input type="text" value={config.oldPrice || ''} onChange={e => salvarConfig({oldPrice: e.target.value})} style={{ width: '100%', padding: '12px', marginTop: '5px', border: '1px solid #ddd', borderRadius: '8px' }} placeholder="12.99" />
+          </div>
+          <div>
+            <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#555' }}>Texto do Botão (Checkout)</label>
+            <input type="text" value={config.ctaText || ''} onChange={e => salvarConfig({ctaText: e.target.value})} style={{ width: '100%', padding: '12px', marginTop: '5px', border: '1px solid #ddd', borderRadius: '8px' }} />
+          </div>
+          
+          <div style={{ gridColumn: 'span 2' }}>
+            <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#555' }}>URL da Imagem Lateral (Checkout)</label>
+            <input type="text" value={config.checkoutImage || ''} onChange={e => salvarConfig({checkoutImage: e.target.value})} style={{ width: '100%', padding: '12px', marginTop: '5px', border: '1px solid #ddd', borderRadius: '8px' }} placeholder="https://i.imgur.com/..." />
+          </div>
+          <div>
+            <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#555' }}>Posts no Preview</label>
+            <input type="number" value={config.previewLimit || 3} onChange={e => salvarConfig({previewLimit: Number(e.target.value)})} style={{ width: '100%', padding: '12px', marginTop: '5px', border: '1px solid #ddd', borderRadius: '8px' }} />
+          </div>
+
+          <div style={{ gridColumn: 'span 2' }}>
+            <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#555' }}>Descrição do Canal</label>
+            <textarea value={config.description || ''} onChange={e => salvarConfig({description: e.target.value})} style={{ width: '100%', padding: '12px', marginTop: '5px', border: '1px solid #ddd', borderRadius: '8px', minHeight: '60px' }} />
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '25px' }}>
+            <input type="checkbox" checked={config.showOnline || false} onChange={e => salvarConfig({showOnline: e.target.checked})} style={{ width: '20px', height: '20px' }} />
+            <label style={{ fontSize: '14px', fontWeight: 'bold', color: '#555' }}>Mostrar "Online" no site</label>
           </div>
         </div>
+      </div>
+
+      <div style={{ background: 'white', padding: '30px', borderRadius: '16px', boxShadow: '0 2px 10px rgba(0,0,0,0.05)', marginBottom: '30px' }}>
+        <h3 style={{ margin: '0 0 20px 0', borderBottom: '2px solid #f0f0f0', paddingBottom: '10px' }}>📝 Nova Postagem</h3>
+        <form onSubmit={handleCreatePost} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+          <textarea placeholder="Texto do post (HTML permitido)" value={newPostText} onChange={e => setNewPostText(e.target.value)} style={{ padding: '15px', minHeight: '100px', border: '1px solid #ddd', borderRadius: '8px', resize: 'vertical' }} />
+          <input placeholder="URL da imagem (opcional)" value={newPostImage} onChange={e => setNewPostImage(e.target.value)} style={{ padding: '12px', border: '1px solid #ddd', borderRadius: '8px' }} />
+          <button type="submit" style={{ padding: '14px', background: '#2aabee', color: 'white', border: 'none', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer', fontSize: '16px' }}>Publicar Post</button>
+        </form>
+      </div>
+
+      <div style={{ background: 'white', padding: '30px', borderRadius: '16px', boxShadow: '0 2px 10px rgba(0,0,0,0.05)' }}>
+        <h3 style={{ margin: '0 0 20px 0', borderBottom: '2px solid #f0f0f0', paddingBottom: '10px' }}>📚 Postagens Existentes</h3>
+        
+        {posts.length === 0 && <p style={{ color: '#888' }}>Nenhuma postagem ainda.</p>}
+
+        {posts.map(post => (
+          <div key={post.id} style={{ border: '1px solid #eaeaea', padding: '20px', marginBottom: '15px', borderRadius: '12px', background: '#fafafa' }}>
+            {editingPostId === post.id ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+                <textarea value={editText} onChange={e => setEditText(e.target.value)} style={{ padding: '15px', minHeight: '80px', border: '1px solid #ddd', borderRadius: '8px' }} />
+                <div style={{ display: 'flex', gap: '15px' }}>
+                  <input placeholder="Hora (ex: 14:30)" value={editTime} onChange={e => setEditTime(e.target.value)} style={{ flex: 1, padding: '12px', border: '1px solid #ddd', borderRadius: '8px' }} />
+                  <input placeholder="Views" value={editViews} onChange={e => setEditViews(e.target.value)} style={{ flex: 1, padding: '12px', border: '1px solid #ddd', borderRadius: '8px' }} />
+                </div>
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  <button onClick={saveEdit} style={{ flex: 1, padding: '12px', background: '#16a34a', color: 'white', border: 'none', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' }}>Salvar Alterações</button>
+                  <button onClick={() => setEditingPostId(null)} style={{ flex: 1, padding: '12px', background: '#e5e7eb', color: '#333', border: 'none', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' }}>Cancelar</button>
+                </div>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <div style={{ flex: 1 }}>
+                  <div dangerouslySetInnerHTML={{__html: post.text}} style={{ marginBottom: '10px', lineHeight: '1.5' }}></div>
+                  {post.image && <img src={post.image} alt="Post" style={{ maxHeight: '100px', borderRadius: '8px', marginBottom: '10px' }} />}
+                  <small style={{ color: '#888', background: '#eee', padding: '4px 8px', borderRadius: '4px' }}>
+                    🕒 {post.time} &nbsp;|&nbsp; 👁️ {post.views !== null ? post.views : 'Oculto'}
+                  </small>
+                </div>
+                <div style={{ display: 'flex', gap: '8px', marginLeft: '20px' }}>
+                  <button onClick={() => startEditing(post)} style={{ background: '#f59e0b', color: 'white', border: 'none', padding: '10px 15px', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' }}>Editar</button>
+                  <button onClick={() => handleDeletePost(post.id)} style={{ background: '#ef4444', color: 'white', border: 'none', padding: '10px 15px', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' }}>Apagar</button>
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
       </div>
     </div>
   );
