@@ -8,7 +8,9 @@ export default function Home() {
     online: 2451,
     title: '𝗡𝗶𝗻𝗳𝗲𝘁𝗶𝗻𝗵𝗮𝘀 𝗖𝗟𝗨𝗕 🍑🤩',
     photo: 'https://i.imgur.com/3dwXh73.png', // <-- IMAGEM CORRIGIDA AQUI
-    telegramLink: 'https://t.me/+kexjiBmcfUBmZmU5'
+    telegramLink: 'https://t.me/+kexjiBmcfUBmZmU5',
+    ctaText: 'JOIN CHANNEL', // Padrão
+    showOnline: true         // Padrão
   });
 
   useEffect(() => {
@@ -16,10 +18,9 @@ export default function Home() {
       .then(res => res.json())
       .then(data => {
         if (data.success && data.data) {
-          // Força a sua imagem mesmo se o JSON tentar puxar a antiga
           setConfig({
             ...data.data,
-            photo: 'https://i.imgur.com/3dwXh73.png' 
+            photo: 'https://i.imgur.com/3dwXh73.png' // Força a sua imagem
           });
         }
       })
@@ -51,11 +52,15 @@ export default function Home() {
           </div>
           <div className="tgme_page_title">{config.title}</div>
           <div className="tgme_page_extra">
-            <span>{config.members.toLocaleString('pt-BR').replace(/,/g, ' ')}</span> members, 
-            <span> {config.online.toLocaleString('pt-BR').replace(/,/g, ' ')}</span> online
+            <span>{config.members.toLocaleString('pt-BR').replace(/,/g, ' ')}</span> members
+            {config.showOnline !== false && (
+              <>, <span> {config.online.toLocaleString('pt-BR').replace(/,/g, ' ')}</span> online</>
+            )}
           </div>
           <div className="tgme_page_action">
-            <a href="/checkout.html" className="btn btn-primary">JOIN CHANNEL</a>
+            <a href="/checkout.html" className="btn btn-primary">
+              {config.ctaText || 'JOIN CHANNEL'}
+            </a>
             <Link href="/preview" className="btn-preview">Preview channel</Link>
           </div>
         </div>
