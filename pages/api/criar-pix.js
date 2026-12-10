@@ -1,59 +1,109 @@
+const CLIENT_ID     = 'zpk_541f4b2f71855fb26e1201a7';
+const CLIENT_SECRET = 'zsk_87b13fb23ba5eed5d6d9f0f9e6153d20dfeac10e24a66dd6';
+
+const BASE_URLS = [
+  'https://zpayapi.app/api/v2',
+  'https://zpaysolution.com/api/v1',
+];
+
+async function tentarCriarPix(baseUrl, body) {
+  const resp = await fetch(`${baseUrl}/payments`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'client-id': CLIENT_ID,
+      'client-secret': CLIENT_SECRET,
+    },
+    body: JSON.stringify(body),
+  });
+
+  const text = await resp.text();
+  let data;
+  try { data = JSON.parse(text); } catch (e) { data = { raw: text }; }
+
+  return { ok: resp.ok, status: resp.status, data };
+}
+
 export default async function handler(req, res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+
+  if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Método não permitido' });
+    return res.status(405).json({ success: false, message: 'Método não permitido' });
   }
 
   try {
-    const { valor, nome_cliente } = req.body;
+    const { valor, nome_cliente } = req.body || {};
+    const valorFinal = Number(valor);
 
-    // ⚠️ SUA CHAVE AQUI
-    const VULCANO_KEY = 'vk_live_eIUOX9_lJGBGrKaEkC9D1qF6JO3agLeE'; 
-    const BASE_URL = 'https://api.vulcanopayments.com/v1';
+    if (!valorFinal || valorFinal < 2) {
+      return res.status(400).json({ success: false, message: 'Valor mínimo R$ 2,00' });
+    }
+    if (valorFinal > 2000) {
+      return res.status(400).json({ success: false, message: 'Valor máximo R$ 2.000,00' });
+    }
 
-    // A VulcanoPay exige o valor em CENTAVOS (Ex: R$ 6,50 = 650)
-    const valorEmCentavos = Math.round(parseFloat(valor) * 100);
+    const body = {
+      amount: valorFinal,
+      payerName: nome_cliente || 'Cliente',
+      description: 'Acesso VIP',
+    };
 
-    const response = await fetch(`${BASE_URL}/charges`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${VULCANO_KEY}`
-      },
-      body: JSON.stringify({
-        amount: valorEmCentavos,
-        description: 'Acesso VIP - Ninfetinhas Club',
-        customer: {
-          name: nome_cliente || 'Cliente'
-        },
-        metadata: {
-          produto: 'acesso_vip'
+    let resultado = null;
+    let ultimoErro = null;
+
+    for (const baseUrl of BASE_URLS) {
+      try {
+        console.log('Tentando:', baseUrl);
+        const r = await tentarCriarPix(baseUrl, body);
+
+        if (r.ok) {
+          resultado = r.data;
+          console.log('✅ Sucesso em:', baseUrl, '| Resposta:', JSON.stringify(r.data));
+          break;
+        } else {
+          console.warn('❌ Falhou em:', baseUrl, '| Status:', r.status, '| Erro:', JSON.stringify(r.data));
+          ultimoErro = r.data?.error || r.data?.message || `Status ${r.status}`;
+          if (r.status === 401) break;
         }
-      })
-    });
+      } catch (e) {
+        console.warn('❌ Erro de rede em:', baseUrl, '|', e.message);
+        ultimoErro = e.message;
+      }
+    }
 
-    const data = await response.json();
-
-    if (!response.ok) {
-      console.error('Erro VulcanoPay:', data);
-      return res.status(response.status).json({
+    if (!resultado) {
+      return res.status(500).json({
         success: false,
-        error: data.error?.message || 'Erro na VulcanoPay'
+        error: ultimoErro || 'Erro ao criar Pix em todas as bases',
       });
     }
 
-    // Retorna no mesmo formato que o seu checkout.html espera
+    const paymentId  = resultado.paymentId || resultado.id;
+    const pixCode    = resultado.copyPaste || '';
+    let   qrCodeImg  = resultado.qrCodeBase64 || resultado.qrcodeUrl || '';
+
+    if (!qrCodeImg && pixCode) {
+      qrCodeImg = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(pixCode)}`;
+    }
+
+    // Retorna o mesmo formato que o checkout espera
     return res.status(200).json({
       success: true,
-      paymentId: data.id, 
-      pixCode: data.pix.copy_paste, 
-      qrCode: data.pix.qr_code 
+      paymentId: paymentId,
+      pixCode: pixCode,
+      qrCode: qrCodeImg, // O checkout espera 'qrCode'
+      total: valorFinal,
+      status: resultado.status || 'pending',
     });
 
   } catch (error) {
-    console.error('Erro interno:', error);
+    console.error('Erro geral:', error.message);
     return res.status(500).json({
       success: false,
-      error: 'Erro ao conectar com a VulcanoPay: ' + error.message
+      error: error.message || 'Erro ao gerar Pix',
     });
   }
 }
